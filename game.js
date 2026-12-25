@@ -537,3 +537,233 @@ function endStep() {
   if (stepIdx < steps.length) beginStep();
   else failRun('Program ended before reaching the destination.');
 }
+
+function failRun(msg) {
+  integrity--;
+  flash = 0.6;
+  updateHUD();
+  if (integrity <= 0) { lose('Integrity depleted. The network rejected your robot.'); return; }
+  resetRobot();
+  setStatus(msg + ' Integrity left: ' + integrity + '. Your cards are kept - tweak them and try again.', 'bad');
+  renderQueue();
+}
+
+function completeLevel() {
+  running = false; state = 'between';
+  burst(robot.x, robot.y, '#22ff88', 50); ring(robot.x, robot.y, '#22ff88'); SFX.win();
+  const def = LEVELS[levelIndex];
+
+  const used = queue.length;
+  const needTime = Math.ceil(def.time * TIME_STAR_FRACTION);
+  const starCards = used <= def.par;
+  const starTime = Math.ceil(timeLeft) >= needTime;
+  const starLives = integrity === START_INTEGRITY;
+  const stars = (starCards ? 1 : 0) + (starTime ? 1 : 0) + (starLives ? 1 : 0);
+  totalStars += stars;
+
+  const timeBonus = Math.ceil(timeLeft) * 10;
+  const resBonus = (cap() - used) * 50;
+  const lifeBonus = integrity * 100;
+  const starBonus = stars * 150;
+  const gained = def.base + timeBonus + resBonus + lifeBonus + starBonus;
+  score += gained;
+  const isBest = saveBest();
+  updateHUD(); renderQueue();
+
+  const row = (ok, label, value) =>
+    '<tr class="' + (ok ? 'ok' : 'miss') + '"><td>' + label + '</td><td>' + value + '</td><td>' + (ok ? '\u2605' : '\u2606') + '</td></tr>';
+  let starsHtml = '<div class="stars">';
+  for (let i = 0; i < 3; i++) starsHtml += '<span class="' + (i < stars ? 'on' : '') + '">' + (i < stars ? '\u2605' : '\u2606') + '</span>';
+  starsHtml += '</div>';
+  const table = '<table class="sum">' +
+    row(starCards, 'Cards used', used + ' (optimal: ' + def.par + ')') +
+    row(starTime, 'Time remaining', Math.ceil(timeLeft) + 's (need ' + needTime + 's)') +
+    row(starLives, 'Integrity kept', integrity + ' / ' + START_INTEGRITY) +
+    '</table>';
+  const points = '<div class="points"><b>+' + gained + ' points</b> (total ' + score + ')<br><small>Base ' + def.base +
+    ' + Time ' + timeBonus + ' + Resources ' + resBonus + ' + Integrity ' + lifeBonus + ' + Stars ' + starBonus + '</small>' +
+    (isBest ? '<br><span class="newbest">NEW BEST SCORE!</span>' : '') + '</div>';
+  floatText('+' + gained, robot.x, robot.y, '#22ff88');
+  for (let i = 0; i < stars; i++) SFX.star(i);
+
+  if (levelIndex < LEVELS.length - 1) {
+    showOverlay('LEVEL COMPLETE', starsHtml + table + points, 'win',
+      [{ label: 'Next Level', fn: () => loadLevel(levelIndex + 1) }]);
+  } else {
+    showOverlay('NETWORK SECURED', starsHtml + table + points +
+      '<div class="points">Final score <b>' + score + '</b> &middot; Total stars <b>' + totalStars + '/' + (LEVELS.length * 3) + '</b></div>', 'win',
+      [{ label: 'Play Again', fn: startGame }, { label: 'Main Menu', fn: goHome, cls: '' }]);
+  }
+}
+
+function lose(reason) {
+  running = false; anim = null; state = 'over';
+  SFX.lose(); shake = 1;
+  const isBest = saveBest();
+  updateHUD(); renderQueue();
+  showOverlay('GAME OVER', reason + '<br>Score: <b>' + score + '</b>' + (isBest ? '<br><span class="newbest">NEW BEST SCORE!</span>' : ''), 'lose',
+    [{ label: 'Play Again', fn: startGame }, { label: 'Main Menu', fn: goHome, cls: '' }]);
+}
+
+function showOverlay(title, html, cls, buttons) {
+  $('ovTitle').textContent = title;
+  $('ovText').innerHTML = html;
+  $('overlayBox').className = cls || '';
+  const bar = $('ovButtons');
+  bar.innerHTML = '';
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.label;
+    btn.className = (b.cls !== undefined) ? b.cls : 'primary';
+    btn.addEventListener('click', b.fn);
+    bar.appendChild(btn);
+  });
+  $('overlay').classList.remove('hidden');
+}
+function hideOverlay() { $('overlay').classList.add('hidden'); }
+
+function showTitle() {
+  state = 'menu';                      
+  running = false; anim = null; helpPaused = false;
+  hideOverlay();
+  $('titleBest').textContent = best;
+  document.body.classList.add('on-title');
+}
+function beginFromTitle() {
+  document.body.classList.remove('on-title');
+  startGame();                         
+}
+function goHome() { showTitle(); }
+const onTitle = () => document.body.classList.contains('on-title');
+
+function openHelp() {
+  if (state === 'playing') { state = 'paused'; helpPaused = true; }   
+  $('helpModal').classList.remove('hidden');
+}
+function closeHelp() {
+  $('helpModal').classList.add('hidden');
+  if (helpPaused) { helpPaused = false; state = 'playing'; renderQueue(); }
+}
+const helpOpen = () => !$('helpModal').classList.contains('hidden');
+
+function update(dt) {
+  const s = dt / 1000;
+  clock += dt;
+  flash = Math.max(0, flash - s);
+  shake = Math.max(0, shake - s * 2.5);
+  bannerT = Math.max(0, bannerT - s);
+
+  rain.forEach(r => { r.y += r.speed * s; if (r.y > VH + 40) r.y = -20; });
+  particles.forEach(p => { p.x += p.vx * s; p.y += p.vy * s; p.life -= s; });
+  particles = particles.filter(p => p.life > 0);
+  rings.forEach(r => { r.r += 130 * s; r.life -= s; });
+  rings = rings.filter(r => r.life > 0);
+  floaters.forEach(f => { f.y -= 30 * s; f.life -= s; });
+  floaters = floaters.filter(f => f.life > 0);
+  trail.forEach(t => { t.life -= s; });
+  trail = trail.filter(t => t.life > 0);
+
+  if (state !== 'playing') return;
+
+  if (timerOn) timeLeft -= s;       
+  if (timeLeft <= 0) { timeLeft = 0; updateHUD(); lose('Time expired. The network locked you out.'); return; }
+
+  if (running && anim) {
+    anim.t += dt;
+    const p = Math.min(anim.t / stepMs, 1);
+    const out = anim.out;
+    if (out.blocked) {                         
+      if (anim.dir) {
+        const c = COMMANDS[anim.dir], bump = Math.sin(p * Math.PI) * 0.15;
+        robot.drawX = robot.x + c.dx * bump;
+        robot.drawY = robot.y + c.dy * bump;
+      }
+    } else {                                   
+      const e = p * p * (3 - 2 * p);          
+      robot.drawX = lerp(robot.x, out.nx, e);
+      robot.drawY = lerp(robot.y, out.ny, e);
+      trail.push({ x: robot.drawX, y: robot.drawY, life: 0.4 });
+    }
+    if (p >= 1) endStep();
+  }
+  updateHUD();
+}
+
+function draw() {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);     // draw in 480x420 units, shown sharp on a 960x840 canvas
+  ctx.clearRect(0, 0, VW, VH);
+  ctx.fillStyle = '#040815';
+  ctx.fillRect(0, 0, VW, VH);
+
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 10, (Math.random() - 0.5) * shake * 10);
+
+  ctx.font = '12px monospace';
+  rain.forEach((r, i) => {
+    for (let k = 0; k < 5; k++) {
+      ctx.fillStyle = 'rgba(0,229,255,' + (0.28 - k * 0.05) + ')';
+      ctx.fillText(((i + k + Math.floor(clock / 400)) % 2) ? '1' : '0', i * 20 + 4, r.y - k * 14);
+    }
+  });
+
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) drawTile(x, y, RT.tiles[y][x]);
+
+  drawPreview();
+
+  trail.forEach(t => {
+    ctx.globalAlpha = Math.max(0, t.life / 0.4) * 0.45;
+    ctx.fillStyle = '#00e5ff';
+    ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 10;
+    ctx.fillRect(t.x * CELL + 21, t.y * CELL + 21, 18, 18);
+  });
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+  drawRobot();
+
+  rings.forEach(r => {
+    ctx.globalAlpha = Math.max(0, r.life / 0.5);
+    ctx.strokeStyle = r.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+  });
+ 
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  floaters.forEach(f => {
+    ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+    ctx.fillStyle = f.color;
+    ctx.shadowColor = f.color; ctx.shadowBlur = 8;
+    ctx.fillText(f.text, f.x, f.y);
+  });
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.textAlign = 'left';
+
+  ctx.restore();
+
+  const sy = (clock / 12) % VH;
+  ctx.fillStyle = 'rgba(0,229,255,0.05)';
+  ctx.fillRect(0, sy, VW, 3);
+
+  if (bannerT > 0 && state === 'playing') {
+    ctx.globalAlpha = Math.min(1, bannerT);
+    ctx.fillStyle = 'rgba(2,5,15,0.78)';
+    ctx.fillRect(0, 170, VW, 70);
+    ctx.fillStyle = '#00e5ff';
+    ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 14;
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(LEVELS[levelIndex].title, VW / 2, 213);
+    ctx.shadowBlur = 0; ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+  }
+
+  if (flash > 0) {
+    ctx.fillStyle = 'rgba(255,51,85,' + Math.min(0.35, flash * 0.6) + ')';
+    ctx.fillRect(0, 0, VW, VH);
+  }
+}
+
