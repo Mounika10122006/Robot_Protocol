@@ -767,3 +767,236 @@ function draw() {
   }
 }
 
+function drawPreview() {
+  if (!preview || !canEdit()) return;
+  const H = CELL / 2, pulse = 0.5 + 0.5 * Math.sin(clock / 220);
+  const col = preview.end === 'won' ? '#22ff88' : preview.end === 'dead' ? '#ff3355' : '#00e5ff';
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12;
+  ctx.lineWidth = 5; ctx.setLineDash([1, 10]); ctx.lineDashOffset = -clock / 40;   // marching dots
+  ctx.beginPath();
+  preview.path.forEach((p, i) => {
+    const X = p.x * CELL + H, Y = p.y * CELL + H;
+    if (i === 0 || p.jump) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);               // teleports break the line
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#c04bff'; ctx.lineWidth = 2;
+  preview.path.forEach(p => { if (p.jump) { ctx.beginPath(); ctx.arc(p.x * CELL + H, p.y * CELL + H, 10, 0, Math.PI * 2); ctx.stroke(); } });
+
+  ctx.strokeStyle = '#ff3355'; ctx.lineWidth = 3;
+  preview.marks.forEach(m => {
+    if (!m.dir) return;
+    const c = COMMANDS[m.dir], X = m.x * CELL + H + c.dx * 24, Y = m.y * CELL + H + c.dy * 24;
+    ctx.beginPath(); ctx.moveTo(X - 5, Y - 5); ctx.lineTo(X + 5, Y + 5); ctx.moveTo(X + 5, Y - 5); ctx.lineTo(X - 5, Y + 5); ctx.stroke();
+  });
+
+  const e = preview.path[preview.path.length - 1];
+  ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(e.x * CELL + H, e.y * CELL + H, 11 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTile(x, y, ch) {
+  const px = x * CELL, py = y * CELL;
+  const cx = px + CELL / 2, cy = py + CELL / 2;
+  const pulse = 0.5 + 0.5 * Math.sin(clock / 300);
+
+  if (ch === '#') {                                   
+    ctx.fillStyle = '#10183a';
+    ctx.fillRect(px, py, CELL, CELL);
+    ctx.strokeStyle = '#2f6bff'; ctx.lineWidth = 2;
+    ctx.strokeRect(px + 5, py + 5, CELL - 10, CELL - 10);
+    ctx.strokeStyle = 'rgba(47,107,255,0.45)';
+    ctx.beginPath(); ctx.moveTo(px + 5, py + 5); ctx.lineTo(px + CELL - 5, py + CELL - 5); ctx.stroke();
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(8,18,48,0.82)';
+  ctx.fillRect(px, py, CELL, CELL);
+  ctx.strokeStyle = 'rgba(0,229,255,0.15)'; ctx.lineWidth = 1;
+  ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+  ctx.fillStyle = 'rgba(0,229,255,0.25)';              
+  [[4, 4], [CELL - 6, 4], [4, CELL - 6], [CELL - 6, CELL - 6]].forEach(c => ctx.fillRect(px + c[0], py + c[1], 2, 2));
+
+  if (ch === 'X') {                                   
+    ctx.fillStyle = 'rgba(255,51,85,' + (0.25 + pulse * 0.2) + ')';
+    ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
+    ctx.strokeStyle = '#ff3355'; ctx.lineWidth = 4;
+    ctx.shadowColor = '#ff3355'; ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(px + 16, py + 16); ctx.lineTo(px + CELL - 16, py + CELL - 16);
+    ctx.moveTo(px + CELL - 16, py + 16); ctx.lineTo(px + 16, py + CELL - 16);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  } else if (ch === 'K') {                            
+    const on = !!(sim.sw & (1 << RT.swIndex[x + ',' + y]));
+    const col = on ? '#22ff88' : '#00e5ff';
+    ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.shadowColor = col; ctx.shadowBlur = on ? 18 : 6 + pulse * 12;
+    ctx.beginPath(); ctx.arc(cx, cy, 14 + (on ? 0 : pulse * 3), 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = on ? col : 'rgba(0,229,255,0.2)';
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  } else if (ch === 'D') {                            
+    const open = allSwitchesOn();
+    const col = open ? '#22ff88' : '#ff3355';
+    ctx.fillStyle = open ? 'rgba(34,255,136,' + (0.18 + pulse * 0.22) + ')' : 'rgba(255,51,85,0.2)';
+    ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
+    ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.shadowColor = col; ctx.shadowBlur = 10 + pulse * 10;
+    ctx.strokeRect(px + 8, py + 8, CELL - 16, CELL - 16);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = col;
+    if (open) {                                      
+      ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -clock / 40;
+      ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(cx, cy, 6 + pulse * 2, 0, Math.PI * 2); ctx.fill();
+    } else {                                          
+      ctx.fillRect(cx - 8, cy - 2, 16, 12);
+      ctx.lineWidth = 3; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.arc(cx, cy - 3, 6, Math.PI, 0); ctx.stroke();
+    }
+  } else if (ch === 'A' || ch === 'B') {              
+    const col = '#c04bff';
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+    ctx.shadowColor = col; ctx.shadowBlur = 12 + pulse * 6;
+    for (let i = 0; i < 3; i++) {
+      const a = (clock / (280 + i * 90)) * (i % 2 ? -1 : 1);
+      ctx.beginPath(); ctx.arc(cx, cy, 6 + i * 6, a, a + Math.PI * 1.4); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = col; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(ch, cx, cy + 4); ctx.textAlign = 'left';
+  } else if (ch === 'L' || ch === 'l') {              
+    const on = laserActive(ch, sim.tick);
+    const col = '#ff3355';
+    ctx.fillStyle = on ? col : '#5a2330';             
+    ctx.fillRect(px + 2, py + 8, 6, CELL - 16);
+    ctx.fillRect(px + CELL - 8, py + 8, 6, CELL - 16);
+    ctx.lineWidth = on ? 4 : 1.5;
+    ctx.strokeStyle = on ? col : 'rgba(255,51,85,0.3)';
+    if (on) { ctx.shadowColor = col; ctx.shadowBlur = 16; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(clock / 35); }
+    else ctx.setLineDash([4, 5]);
+    [18, 30, 42].forEach(o => { ctx.beginPath(); ctx.moveTo(px + 9, py + o); ctx.lineTo(px + CELL - 9, py + o); ctx.stroke(); });
+    ctx.setLineDash([]); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffd84a'; ctx.font = 'bold 12px sans-serif';   // steps until the next flip
+    ctx.fillText(String(2 - (sim.tick % 2)), px + CELL - 20, py + CELL - 5);
+  } else if (x === RT.start.x && y === RT.start.y) {  // start marker
+    ctx.strokeStyle = 'rgba(0,229,255,0.5)'; ctx.lineWidth = 2;
+    ctx.strokeRect(px + 12, py + 12, CELL - 24, CELL - 24);
+  }
+}
+
+function drawRobot() {
+  const cx = robot.drawX * CELL + CELL / 2;
+  const bob = Math.sin(clock / 180) * 1.5;
+  const cy = robot.drawY * CELL + CELL / 2 + bob;
+  const c = COMMANDS[robot.face];
+
+  if (anim && !anim.out.blocked) {
+    const fx = cx - c.dx * 20, fy = cy - c.dy * 20;
+    const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, 10 + Math.random() * 4);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.4, 'rgba(0,229,255,0.7)');
+    g.addColorStop(1, 'rgba(0,229,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(fx, fy, 14, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.save();
+  ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 16;
+
+  ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, cy - 16); ctx.lineTo(cx, cy - 24); ctx.stroke();
+  ctx.fillStyle = Math.sin(clock / 150) > 0 ? '#22ff88' : '#ff3355';
+  ctx.beginPath(); ctx.arc(cx, cy - 25, 3, 0, Math.PI * 2); ctx.fill();
+
+  // body with metallic gradient
+  const body = ctx.createLinearGradient(cx, cy - 16, cx, cy + 14);
+  body.addColorStop(0, '#1a5aa8'); body.addColorStop(1, '#071a3a');
+  ctx.fillStyle = body;
+  ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 3;
+  roundRect(cx - 16, cy - 16, 32, 30, 8); ctx.fill(); ctx.stroke();
+
+  // wheels
+  ctx.fillStyle = '#00e5ff';
+  ctx.fillRect(cx - 18, cy + 10, 10, 6);
+  ctx.fillRect(cx + 8, cy + 10, 10, 6);
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = '#03101f';
+  roundRect(cx - 12, cy - 11, 24, 13, 4); ctx.fill();
+  ctx.fillStyle = '#22ff88';
+  const ex = c.dx * 2.5, ey = c.dy * 2.5;
+  ctx.fillRect(cx - 8 + ex, cy - 8 + ey, 5, 6);
+  ctx.fillRect(cx + 3 + ex, cy - 8 + ey, 5, 6);
+  ctx.restore();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(now - last, 50);   
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function setSpeed(fast) {
+  stepMs = fast ? 180 : 360;
+  $('btnSpeed').textContent = fast ? '2x' : '1x';
+}
+function setMuted(m) {
+  muted = m;
+  $('btnSound').innerHTML = muted ? '&#128263; Muted' : '&#128266; Sound';
+}
+
+$('btnStart').addEventListener('click', beginFromTitle);
+$('btnHow').addEventListener('click', openHelp);
+$('btnHome').addEventListener('click', goHome);
+document.querySelectorAll('.cmd').forEach(b => b.addEventListener('click', () => addCommand(b.dataset.cmd)));
+$('btnExecute').addEventListener('click', execute);
+$('btnSpeed').addEventListener('click', () => { setSpeed(stepMs === 360); SFX.click(); });
+$('btnUndo').addEventListener('click', undo);
+$('btnClear').addEventListener('click', () => { if (canEdit()) { queue = []; SFX.remove(); renderQueue(); updateHUD(); } });
+$('btnRestart').addEventListener('click', restartLevel);
+$('btnPause').addEventListener('click', togglePause);
+$('btnSound').addEventListener('click', () => { setMuted(!muted); SFX.click(); });
+$('btnHelp').addEventListener('click', () => (helpOpen() ? closeHelp() : openHelp()));
+$('btnHelpClose').addEventListener('click', closeHelp);
+$('helpModal').addEventListener('click', e => { if (e.target === $('helpModal')) closeHelp(); });
+
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'Escape' && helpOpen()) { closeHelp(); return; }
+  if (k === 'h' || k === 'H' || k === '?') { helpOpen() ? closeHelp() : openHelp(); return; }
+  if (helpOpen()) return;
+  if (onTitle()) { if (k === 'Enter') beginFromTitle(); return; }
+  if (k === 'm' || k === 'M') { setMuted(!muted); return; }
+  if (k === 'p' || k === 'P') { togglePause(); return; }
+  if (state !== 'playing') return;
+  const map = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
+  if (map[k]) { e.preventDefault(); addCommand(map[k]); }
+  else if (k === 'Enter') { e.preventDefault(); execute(); }
+  else if (k === 'Backspace') { e.preventDefault(); undo(); }
+});
+
+resetRobot();
+renderQueue();
+updateHUD();
+showTitle();
+requestAnimationFrame(loop);
