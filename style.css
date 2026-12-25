@@ -1,0 +1,34 @@
+:root {
+  --bg: #04081a;
+  --panel: #091230;
+  --panel-2: #0c1a42;
+  --line: #1b3a7a;
+  --cyan: #00e5ff;
+  --blue: #2f6bff;
+  --green: #22ff88;
+  --red: #ff3355;
+  --violet: #c04bff;
+  --gold: #ffd84a;
+  --text: #d6e8ff;
+  --dim: #7f95bd;
+  --gap: 20px;
+  --chrome-h: 270px;   
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.hidden { display: none !important; }
+
+html, body { margin: 0; width: 100%; }
+body {
+  min-height: 100vh;
+  background:
+    linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+    radial-gradient(circle at 20% 0%, #0b1c4d 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: "Bahnschrift", "Segoe UI", "Trebuchet MS", Tahoma, sans-serif;
+}
+
+body.on-title { overflow: hidden; }
+body.on-title #app { display: none; }
+body:not(.on-title) #titleScreen { display: none; }
