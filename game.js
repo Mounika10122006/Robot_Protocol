@@ -88,3 +88,56 @@ const LEVELS = [
   }
 ];
 
+
+function buildRuntime(def) {
+  const rt = { tiles: [], start: { x: 1, y: 1 }, pads: {}, swIndex: {}, totalSwitches: 0, fullMask: 0 };
+  def.map.forEach((row, y) => {
+    rt.tiles[y] = [];
+    for (let x = 0; x < COLS; x++) {
+      let ch = row[x];
+      if (ch === 'S') { rt.start = { x, y }; ch = '.'; }
+      if (ch === 'K') rt.swIndex[x + ',' + y] = rt.totalSwitches++;
+      if (ch === 'A' || ch === 'B') rt.pads[ch] = { x, y };
+      rt.tiles[y][x] = ch;
+    }
+  });
+  rt.fullMask = (1 << rt.totalSwitches) - 1;
+  return rt;
+}
+
+function tileOf(tiles, x, y) {
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return '#';   
+  return tiles[y][x];
+}
+
+function laserActive(ch, tick) {
+  const phase = Math.floor(tick / 2) % 2;
+  return ch === 'L' ? phase === 0 : phase === 1;
+}
+
+
+function stepRules(rt, st, dir) {
+  const ns = { x: st.x, y: st.y, sw: st.sw, tick: st.tick + 1 };
+  const out = { nx: st.x, ny: st.y, blocked: false, locked: false, nothing: false,
+                died: null, switchIdx: -1, teleport: null, won: false, st: ns };
+  if (!dir) { out.blocked = true; out.nothing = true; return out; }   // repeat with nothing to repeat
+
+  const c = COMMANDS[dir];
+  const nx = st.x + c.dx, ny = st.y + c.dy;
+  const t = tileOf(rt.tiles, nx, ny);
+  out.nx = nx; out.ny = ny;
+  out.locked = (t === 'D' && st.sw !== rt.fullMask);
+  if (t === '#' || out.locked) { out.blocked = true; out.nx = st.x; out.ny = st.y; return out; }   // collision
+
+  ns.x = nx; ns.y = ny;
+  if (t === 'X') out.died = 'firewall';
+  else if ((t === 'L' || t === 'l') && laserActive(t, st.tick)) out.died = 'laser';
+  else if (t === 'K') {
+    const i = rt.swIndex[nx + ',' + ny];
+    if (!(ns.sw & (1 << i))) { ns.sw |= (1 << i); out.switchIdx = i; }
+  } else if (t === 'A' || t === 'B') {
+    const p = rt.pads[t === 'A' ? 'B' : 'A'];
+    ns.x = p.x; ns.y = p.y; out.teleport = p;
+  } else if (t === 'D') out.won = true;
+  return out;
+}
