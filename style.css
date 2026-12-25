@@ -32,3 +32,92 @@ body {
 body.on-title { overflow: hidden; }
 body.on-title #app { display: none; }
 body:not(.on-title) #titleScreen { display: none; }
+
+#titleScreen {
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh; height: 100dvh;
+  z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 38%, #12307a 0%, #070f2b 55%, #02040d 100%);
+}
+#titleScreen::before {                       
+  content: ""; position: absolute; inset: -60px;
+  background:
+    linear-gradient(rgba(0, 229, 255, 0.07) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, rgba(0, 229, 255, 0.07) 1px, transparent 1px) 0 0 / 60px 60px;
+  animation: gridpan 14s linear infinite;
+}
+#titleScreen::after {                        
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.6) 100%);
+  pointer-events: none;
+}
+@keyframes gridpan { to { transform: translate(60px, 60px); } }
+
+.title-content {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(6px, 1.4vh, 16px);
+  text-align: center;
+  padding: 12px;
+}
+#heroBot { height: min(46vh, 430px); width: auto; max-width: 90vw; overflow: visible; }
+
+.mega {
+  margin: 0;
+  font-size: clamp(2.2rem, 8vw, 6rem);
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  text-shadow: 0 0 14px var(--cyan), 0 0 40px var(--blue), 0 0 80px var(--blue);
+  animation: titlepulse 3s ease-in-out infinite;
+}
+@keyframes titlepulse {
+  0%, 100% { text-shadow: 0 0 14px var(--cyan), 0 0 40px var(--blue), 0 0 80px var(--blue); }
+  50% { text-shadow: 0 0 22px #fff, 0 0 55px var(--cyan), 0 0 110px var(--blue); }
+}
+.sub {
+  margin: 0;
+  font-size: clamp(0.9rem, 2.2vw, 1.6rem);
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--green);
+  text-shadow: 0 0 12px rgba(34, 255, 136, 0.7);
+}
+.title-buttons { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: clamp(8px, 2vh, 22px); }
+button.huge { font-size: clamp(1.05rem, 2vw, 1.4rem); padding: 14px 40px; letter-spacing: 0.1em; border-radius: 12px; }
+button.huge.primary { animation: btnpulse 2s ease-in-out infinite; }
+@keyframes btnpulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(0, 229, 255, 0.5); }
+  50% { box-shadow: 0 0 34px rgba(0, 229, 255, 0.95); }
+}
+.title-note { margin: 4px 0 0; color: var(--dim); font-size: 0.9rem; }
+.title-note b { color: var(--gold); }
+
+.hero-float { animation: floaty 3.4s ease-in-out infinite; }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+.hero-shadow { transform-box: fill-box; transform-origin: center; animation: shadowpulse 3.4s ease-in-out infinite; }
+@keyframes shadowpulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(0.8); opacity: 0.5; } }
+.blink { animation: blinky 0.9s steps(2) infinite; }
+@keyframes blinky { 50% { fill: #ff3355; } }
+.eye { animation: eyes 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes eyes { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.visor-glow { animation: visorpulse 2.4s ease-in-out infinite; }
+@keyframes visorpulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.45; } }
+.scan { animation: scanx 2.4s linear infinite; }
+@keyframes scanx { from { transform: translateX(0); } to { transform: translateX(150px); } }
+.core { transform-box: fill-box; transform-origin: center; animation: corepulse 1.4s ease-in-out infinite; }
+@keyframes corepulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.spin { transform-box: fill-box; transform-origin: center; animation: spinning 6s linear infinite; }
+@keyframes spinning { to { transform: rotate(360deg); } }
+.flow { stroke-dasharray: 6 8; animation: flowing 1.2s linear infinite; }
+@keyframes flowing { to { stroke-dashoffset: -28; } }
+.flame { transform-box: fill-box; transform-origin: top center; animation: flicker 0.16s ease-in-out infinite alternate; }
+.flame.f2 { animation-delay: 0.08s; }
+@keyframes flicker { from { transform: scaleY(0.8); opacity: 0.7; } to { transform: scaleY(1.15); opacity: 1; } }
+.orbit { animation: flowing 3s linear infinite; }
+.orbit.slow { animation-duration: 8s; }
+.spark { animation: sparkup 4s ease-in-out infinite; }
+.spark.s2 { animation-delay: 1s; } .spark.s3 { animation-delay: 2s; } .spark.s4 { animation-delay: 3s; }
+@keyframes sparkup { 0%, 100% { transform: translateY(10px); opacity: 0.3; } 50% { transform: translateY(-24px); opacity: 1; } }
+
