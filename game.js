@@ -456,3 +456,84 @@ function computePreview() {
   }
   preview = { path, marks, end };
 }
+
+function burst(gx, gy, color, n) {
+  for (let i = 0; i < (n || 18); i++) {
+    const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 150;
+    particles.push({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                     life: 0.5 + Math.random() * 0.4, max: 0.9, size: 2 + Math.random() * 3, color });
+  }
+}
+function ring(gx, gy, color) { rings.push({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2, r: 8, life: 0.5, color }); }
+function floatText(text, gx, gy, color) {
+  floaters.push({ text, x: gx * CELL + CELL / 2, y: gy * CELL + 10, life: 1.2, color });
+}
+
+function execute() {
+  if (!canEdit()) return;
+  if (queue.length === 0) { setStatus('Add at least one command card first.', 'bad'); return; }
+  resetRobot();
+  timerOn = true;
+  steps = buildSteps(queue);
+  running = true; stepIdx = 0;
+  setStatus('Executing protocol...');
+  beginStep();
+}
+
+function beginStep() {
+  const s = steps[stepIdx];
+  const out = stepRules(RT, sim, s.dir);
+  anim = { out, dir: s.dir, t: 0 };
+  if (s.dir) robot.face = s.dir;
+  if (out.blocked) {
+    flash = 0.25; shake = 0.5;
+    SFX.bump();
+    const msg = out.nothing ? 'NOTHING TO REPEAT' : (out.locked ? 'LOCKED' : 'BLOCKED');
+    floatText(msg, robot.x, robot.y, '#ff3355');
+    setStatus(out.nothing ? 'A repeat card needs a move card before it.' :
+              out.locked ? 'Destination is locked! Activate all switches first.' : 'Collision! A wall blocked the robot.', 'bad');
+  } else {
+    SFX.step();
+  }
+  renderQueue();
+}
+
+function endStep() {
+  const out = anim.out;
+  anim = null;
+  if (!out.blocked) { robot.x = out.nx; robot.y = out.ny; }
+  robot.drawX = robot.x; robot.drawY = robot.y;
+  sim = out.st;                       
+
+  if (out.died === 'firewall') {
+    burst(robot.x, robot.y, '#ff3355', 44); burst(robot.x, robot.y, '#ffb300', 18);
+    ring(robot.x, robot.y, '#ff3355'); shake = 1; SFX.boom();
+    floatText('FIREWALL!', robot.x, robot.y, '#ff3355');
+    failRun('Firewall hit! Robot destroyed.');
+    return;
+  }
+  if (out.died === 'laser') {
+    burst(robot.x, robot.y, '#ff3355', 30); ring(robot.x, robot.y, '#ff3355'); shake = 0.8; SFX.laser();
+    floatText('LASER!', robot.x, robot.y, '#ff3355');
+    failRun('Zapped by a laser gate! Watch the countdown number.');
+    return;
+  }
+  if (out.switchIdx >= 0) {
+    burst(robot.x, robot.y, '#22ff88'); ring(robot.x, robot.y, '#22ff88'); SFX.sw();
+    floatText('SWITCH ON', robot.x, robot.y, '#22ff88');
+    setStatus(allSwitchesOn() ? 'All switches online! Destination unlocked.' : 'Switch activated! Find the rest.', 'good');
+  }
+  if (out.teleport) {
+    ring(robot.x, robot.y, '#c04bff'); burst(robot.x, robot.y, '#c04bff', 14);
+    robot.x = out.teleport.x; robot.y = out.teleport.y;
+    robot.drawX = robot.x; robot.drawY = robot.y;
+    ring(robot.x, robot.y, '#c04bff'); burst(robot.x, robot.y, '#c04bff', 14);
+    SFX.tele();
+    floatText('TELEPORT', robot.x, robot.y, '#c04bff');
+  }
+  if (out.won) { completeLevel(); return; }
+
+  stepIdx++;
+  if (stepIdx < steps.length) beginStep();
+  else failRun('Program ended before reaching the destination.');
+}
