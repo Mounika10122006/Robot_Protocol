@@ -141,3 +141,61 @@ function stepRules(rt, st, dir) {
   } else if (t === 'D') out.won = true;
   return out;
 }
+
+function buildSteps(queue) {
+  const steps = [];
+  let last = null;
+  queue.forEach((c, i) => {
+    const rep = CARDS[c].repeat;
+    if (rep) {
+      if (last) for (let k = 1; k < rep; k++) steps.push({ dir: last, card: i });
+      else steps.push({ dir: null, card: i });
+    } else {
+      steps.push({ dir: c, card: i });
+      last = c;
+    }
+  });
+  return steps;
+}
+
+function applyCard(rt, st, last, card) {
+  const rep = CARDS[card].repeat;
+  let dirs, newLast = last;
+  if (rep) { if (!last) return null; dirs = new Array(rep - 1).fill(last); }
+  else { dirs = [card]; newLast = card; }
+  let cur = st;
+  for (const d of dirs) {
+    const o = stepRules(rt, cur, d);
+    if (o.died) return null;
+    cur = o.st;
+    if (o.won) return { st: cur, last: newLast, won: true };
+  }
+  return { st: cur, last: newLast, won: false };
+}
+
+function solvePar(rt, loops) {
+  const cards = Object.keys(COMMANDS).concat(loops ? ['REP2', 'REP3'] : []);
+  const key = (s, last) => s.x + ',' + s.y + ',' + s.sw + ',' + (s.tick % 4) + ',' + (last || '-');
+  const s0 = { x: rt.start.x, y: rt.start.y, sw: 0, tick: 0 };
+  let frontier = [{ s: s0, last: null }];
+  const seen = new Set([key(s0, null)]);
+  for (let depth = 1; depth <= 40; depth++) {
+    const next = [];
+    for (const n of frontier) {
+      for (const c of cards) {
+        const r = applyCard(rt, n.s, n.last, c);
+        if (!r) continue;
+        if (r.won) return depth;
+        const s = { x: r.st.x, y: r.st.y, sw: r.st.sw, tick: r.st.tick % 4 };
+        const k = key(s, r.last);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        next.push({ s, last: r.last });
+      }
+    }
+    frontier = next;
+  }
+  return 99;
+}
+
+
