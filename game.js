@@ -303,3 +303,67 @@ const SFX = {
   lose:   () => [400, 300, 200].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.07, 0, i * 0.18))
 };
 
+function resetRobot() {
+  sim = { x: RT.start.x, y: RT.start.y, sw: 0, tick: 0 };
+  robot = { x: RT.start.x, y: RT.start.y, drawX: RT.start.x, drawY: RT.start.y, face: 'DOWN' };
+  running = false; anim = null; stepIdx = 0; steps = []; trail = [];
+}
+
+function loadLevel(i, keepCards) {
+  const kept = keepCards ? queue.slice(0, LEVELS[i].cap) : [];   
+  levelIndex = i;
+  const def = LEVELS[i];
+  RT = buildRuntime(def);
+  resetRobot();
+  queue = kept;
+  timerOn = false;                 
+  timeLeft = def.time;
+  integrity = START_INTEGRITY;
+  levelStartScore = score;
+  levelStartStars = totalStars;
+  state = 'playing';
+  bannerT = 2.4;
+  
+  document.querySelectorAll('.cmd.loop').forEach(b => { b.hidden = !def.loops; });
+  $('paletteNote').hidden = !def.loops;
+  hideOverlay();
+  setStatus(def.intro + ' The timer starts with your first card.');
+  renderQueue();
+  updateHUD();
+}
+
+function startGame() { score = 0; totalStars = 0; loadLevel(0); }
+function restartLevel() {
+  if (state === 'menu') return;
+  score = levelStartScore; totalStars = levelStartStars;
+  loadLevel(levelIndex, true);     
+  setStatus('Level restarted. Your cards were kept - tweak them and press Execute. The timer restarts when you add a card or Execute.');
+}
+
+function togglePause() {
+  if (helpPaused) return;
+  if (state === 'playing') {
+    state = 'paused';
+    showOverlay('PAUSED', 'Timer stopped.', '', [{ label: 'Resume', fn: togglePause }]);
+  } else if (state === 'paused') {
+    state = 'playing';
+    hideOverlay();
+  }
+  renderQueue();
+}
+
+function updateHUD() {
+  $('hudLevel').textContent = (levelIndex + 1) + '/' + LEVELS.length;
+  $('hudScore').textContent = score;
+  $('hudBest').textContent = best;
+  const t = $('hudTime');
+  t.textContent = Math.max(0, Math.ceil(timeLeft));
+  t.classList.toggle('danger', timerOn && timeLeft <= 15 && state === 'playing');
+  t.classList.toggle('idle', !timerOn && state === 'playing');     // grey = waiting for your first card
+  const left = cap() - queue.length;
+  $('hudRes').textContent = left;
+  $('hudRes').classList.toggle('danger', left === 0);
+  $('hudLives').textContent = '\u2764'.repeat(Math.max(0, integrity)) || '0';
+  $('resText').textContent = '(' + queue.length + '/' + cap() + ' used)';
+}
+
