@@ -121,3 +121,48 @@ button.huge.primary { animation: btnpulse 2s ease-in-out infinite; }
 .spark.s2 { animation-delay: 1s; } .spark.s3 { animation-delay: 2s; } .spark.s4 { animation-delay: 3s; }
 @keyframes sparkup { 0%, 100% { transform: translateY(10px); opacity: 0.3; } 50% { transform: translateY(-24px); opacity: 1; } }
 
+#app {
+  width: 100%;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  padding: 14px clamp(14px, 2.4vw, 40px) 18px;
+}
+
+#top { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 5px;
+  color: var(--cyan);
+  text-shadow: 0 0 10px var(--cyan), 0 0 28px var(--blue);
+}
+.gid { color: var(--dim); font-size: 0.85rem; }
+.tools { display: flex; gap: 8px; }
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);   /* big board left, big deck right */
+  gap: var(--gap);
+  align-items: start;
+}
+
+#stage { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+
+#board {
+  position: relative;
+  width: min(100%, calc((100vh - var(--chrome-h)) * 8 / 7));
+  min-width: 320px;
+}
+canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 7;
+  display: block;
+  background: #040815;
+  border: 2px solid var(--blue);
+  border-radius: 14px;
+  box-shadow: 0 0 30px rgba(0, 229, 255, 0.32), inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
