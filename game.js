@@ -367,3 +367,92 @@ function updateHUD() {
   $('resText').textContent = '(' + queue.length + '/' + cap() + ' used)';
 }
 
+function canEdit() { return state === 'playing' && !running; }
+
+function addCommand(name) {
+  if (!canEdit()) return;
+  if (queue.length >= cap()) {
+    setStatus('Resource cap reached! Remove a card before adding another.', 'bad');
+    SFX.bump();
+    return;
+  }
+  queue.push(name);
+  if (!timerOn) { timerOn = true; setStatus('Timer started. Follow the dotted line to plan your route!'); }
+  SFX.add();
+  renderQueue(); updateHUD();
+}
+function removeCommand(i) { if (!canEdit()) return; queue.splice(i, 1); SFX.remove(); renderQueue(); updateHUD(); }
+function moveCommand(from, to) {
+  if (!canEdit() || from < 0 || from >= queue.length) return;
+  to = Math.max(0, Math.min(queue.length - 1, to));
+  const [c] = queue.splice(from, 1);
+  queue.splice(to, 0, c);
+  SFX.click();
+  renderQueue();
+}
+function undo() { if (canEdit() && queue.length) { queue.pop(); SFX.remove(); renderQueue(); updateHUD(); } }
+
+function renderQueue() {
+  const box = $('queue');
+  box.innerHTML = '';
+  const cur = (running && steps[stepIdx]) ? steps[stepIdx].card : -1;
+  for (let i = 0; i < cap(); i++) {
+    if (i < queue.length) {
+      const card = document.createElement('div');
+      card.className = 'card' + (CARDS[queue[i]].repeat ? ' loop' : '');
+      if (running && i === cur) card.classList.add('running');
+      if (running && i < cur) card.classList.add('done');
+      card.title = queue[i];
+      card.textContent = CARDS[queue[i]].icon;
+      card.draggable = canEdit();
+
+      card.addEventListener('dragstart', e => { dragIdx = i; e.dataTransfer.setData('text/plain', String(i)); });
+      card.addEventListener('dragover', e => e.preventDefault());
+      card.addEventListener('drop', e => { e.preventDefault(); moveCommand(dragIdx, i); dragIdx = -1; });
+
+      if (canEdit()) {
+        card.appendChild(makeBtn('x', '\u00D7', () => removeCommand(i)));
+        if (i > 0) card.appendChild(makeBtn('l', '\u2039', () => moveCommand(i, i - 1)));
+        if (i < queue.length - 1) card.appendChild(makeBtn('r', '\u203A', () => moveCommand(i, i + 1)));
+      }
+      box.appendChild(card);
+    } else {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.addEventListener('dragover', e => e.preventDefault());
+      slot.addEventListener('drop', e => { e.preventDefault(); moveCommand(dragIdx, queue.length); dragIdx = -1; });
+      box.appendChild(slot);
+    }
+  }
+  const busy = !canEdit();
+  document.querySelectorAll('.cmd').forEach(b => b.disabled = busy);
+  $('btnUndo').disabled = busy;
+  $('btnClear').disabled = busy;
+  $('btnExecute').disabled = busy;
+  computePreview();
+}
+
+function makeBtn(cls, text, fn) {
+  const b = document.createElement('button');
+  b.className = cls; b.textContent = text;
+  b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+  return b;
+}
+
+function computePreview() {
+  preview = null;
+  if (!queue.length) return;
+  let st = { x: RT.start.x, y: RT.start.y, sw: 0, tick: 0 };
+  const path = [{ x: st.x, y: st.y }], marks = [];
+  let end = 'none';
+  for (const s of buildSteps(queue)) {
+    const o = stepRules(RT, st, s.dir);
+    if (o.blocked) { marks.push({ x: st.x, y: st.y, dir: s.dir }); st = o.st; continue; }   // bump
+    path.push({ x: o.nx, y: o.ny });
+    if (o.died) { end = 'dead'; break; }
+    if (o.teleport) path.push({ x: o.teleport.x, y: o.teleport.y, jump: true });
+    st = o.st;
+    if (o.won) { end = 'won'; break; }
+  }
+  preview = { path, marks, end };
+}
