@@ -177,3 +177,25 @@
       <button id="btnHelpClose" class="tool round close" title="Close">&times;</button>
       <h2>How to play</h2>
 
+      <ul>
+        <li>Click a command card to add it to your program. Each card costs 1 resource.</li>
+        <li><b>The timer only starts when you place your first card</b>, so inspect the map first.</li>
+        <li>A <b>dotted neon line</b> previews your route as you add cards (green = reaches the goal, red = hits a hazard).</li>
+        <li>Drag cards to reorder them, use <b>&lsaquo; &rsaquo;</b> to nudge, or <b>&times;</b> to remove.</li>
+        <li>Press <b>Execute</b>. The robot runs your cards one step at a time. Use <b>1x / 2x</b> to change speed.</li>
+        <li>Walls block the robot and the command is wasted. <b>Red firewalls</b> destroy it.</li>
+        <li>A failed run costs 1 integrity but <b>your cards are kept</b>, so just tweak them. <b>Restart</b> also keeps your cards.</li>
+        <li><b>Switches</b> (glowing rings): step on all of them to unlock the red destination.</li>
+        <li><b>Repeat cards</b> (levels 3+): redo the previous move to save resources.</li>
+        <li><b>Teleporters</b> (level 4): stepping on one sends you to its twin.</li>
+        <li><b>Laser gates</b> (level 5): they flip every 2 steps. The small number counts down to the next flip. A bump still counts as a step.</li>
+        <li>Lose all integrity or run out of time and it is game over.</li>
+        <li>Earn up to 3 stars: optimal card count, time remaining, and integrity kept.</li>
+        <li>Keys: arrows add cards, Enter executes, Backspace undoes, P pauses, M mutes, H opens this panel.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
