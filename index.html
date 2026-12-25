@@ -11,3 +11,150 @@
 
      <div id="titleScreen">
     <div class="title-content">
+
+        <svg id="heroBot" viewBox="0 0 400 460" role="img" aria-label="Futuristic cyber robot with a glowing visor">
+        <defs>
+          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2c74d6"/><stop offset="1" stop-color="#091b45"/>
+          </linearGradient>
+          <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1a4a94"/><stop offset="1" stop-color="#06122b"/>
+          </linearGradient>
+          <linearGradient id="gVisor" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#2f6bff"/>
+          </linearGradient>
+          <radialGradient id="gFloor" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#00e5ff" stop-opacity="0.6"/><stop offset="1" stop-color="#00e5ff" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="gCore" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#22ff88"/><stop offset="1" stop-color="#00a86b" stop-opacity="0.2"/>
+          </radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <clipPath id="visorClip"><rect x="138" y="96" width="124" height="50" rx="22"/></clipPath>
+        </defs>
+
+        <ellipse class="orbit" cx="200" cy="235" rx="186" ry="52" fill="none" stroke="#00e5ff" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="4 12"/>
+        <ellipse class="orbit slow" cx="200" cy="235" rx="150" ry="150" fill="none" stroke="#2f6bff" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="2 14"/>
+
+        <ellipse class="hero-shadow" cx="200" cy="436" rx="120" ry="14" fill="url(#gFloor)"/>
+
+        <circle class="spark s1" cx="56" cy="150" r="3" fill="#00e5ff"/>
+        <circle class="spark s2" cx="346" cy="120" r="4" fill="#22ff88"/>
+        <circle class="spark s3" cx="330" cy="300" r="3" fill="#c04bff"/>
+        <circle class="spark s4" cx="70" cy="280" r="4" fill="#00e5ff"/>
+
+        <g class="hero-float">
+          
+          <line x1="200" y1="62" x2="200" y2="36" stroke="#00e5ff" stroke-width="4" stroke-linecap="round"/>
+          <circle class="blink" cx="200" cy="28" r="8" fill="#22ff88" filter="url(#glow)"/>
+
+          <rect x="96" y="100" width="24" height="58" rx="11" fill="url(#gBody)" stroke="#00e5ff" stroke-width="3"/>
+          <rect x="280" y="100" width="24" height="58" rx="11" fill="url(#gBody)" stroke="#00e5ff" stroke-width="3"/>
+          <path d="M103 114 H113 M103 126 H113 M103 138 H113 M287 114 H297 M287 126 H297 M287 138 H297" stroke="#22ff88" stroke-width="2" stroke-linecap="round"/>
+
+          <rect x="120" y="60" width="160" height="124" rx="38" fill="url(#gMetal)" stroke="#00e5ff" stroke-width="4" filter="url(#glow)"/>
+          <path class="flow" d="M134 120 H146 M254 120 H266 M152 76 H178 L186 68 M214 68 L222 76 H248" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="134" cy="120" r="3" fill="#00e5ff"/><circle cx="266" cy="120" r="3" fill="#00e5ff"/>
+
+          <rect class="visor-glow" x="138" y="96" width="124" height="50" rx="22" fill="#03101f" stroke="url(#gVisor)" stroke-width="3" filter="url(#glow)"/>
+          <rect class="eye" x="160" y="109" width="26" height="22" rx="8" fill="#22ff88" filter="url(#glow)"/>
+          <rect class="eye" x="214" y="109" width="26" height="22" rx="8" fill="#22ff88" filter="url(#glow)"/>
+          <g clip-path="url(#visorClip)"><rect class="scan" x="124" y="96" width="14" height="50" fill="#00e5ff" opacity="0.4"/></g>
+          <path d="M170 166 H230" stroke="#00e5ff" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+
+          <rect x="176" y="184" width="48" height="22" rx="6" fill="#0a1f4d" stroke="#2f6bff" stroke-width="2"/>
+
+          <rect x="52" y="216" width="38" height="112" rx="19" fill="url(#gMetal)" stroke="#00e5ff" stroke-width="3" transform="rotate(8 71 216)"/>
+          <rect x="310" y="216" width="38" height="112" rx="19" fill="url(#gMetal)" stroke="#00e5ff" stroke-width="3" transform="rotate(-8 329 216)"/>
+          <circle cx="62" cy="338" r="20" fill="url(#gBody)" stroke="#00e5ff" stroke-width="3"/>
+          <circle cx="338" cy="338" r="20" fill="url(#gBody)" stroke="#00e5ff" stroke-width="3"/>
+          <circle cx="62" cy="338" r="7" fill="#22ff88" filter="url(#glow)"/>
+          <circle cx="338" cy="338" r="7" fill="#22ff88" filter="url(#glow)"/>
+
+          <rect x="100" y="204" width="200" height="150" rx="34" fill="url(#gBody)" stroke="#00e5ff" stroke-width="4" filter="url(#glow)"/>
+          <path class="flow" d="M112 250 H140 M260 250 H288 M112 300 H132 V320 H146 M288 300 H268 V320 H254" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round"/>
+
+          <rect x="140" y="228" width="120" height="92" rx="16" fill="#03101f" stroke="#2f6bff" stroke-width="2"/>
+          <circle class="spin" cx="200" cy="268" r="30" fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="8 7"/>
+          <circle class="core" cx="200" cy="268" r="20" fill="url(#gCore)" filter="url(#glow)"/>
+          <circle cx="166" cy="306" r="4" fill="#00e5ff"/><circle cx="200" cy="306" r="4" fill="#22ff88"/><circle cx="234" cy="306" r="4" fill="#ff3355"/>
+
+          <rect x="128" y="352" width="48" height="18" rx="7" fill="url(#gMetal)" stroke="#00e5ff" stroke-width="3"/>
+          <rect x="224" y="352" width="48" height="18" rx="7" fill="url(#gMetal)" stroke="#00e5ff" stroke-width="3"/>
+          <ellipse class="flame" cx="152" cy="386" rx="14" ry="22" fill="#00e5ff" opacity="0.85" filter="url(#glow)"/>
+          <ellipse class="flame f2" cx="248" cy="386" rx="14" ry="22" fill="#00e5ff" opacity="0.85" filter="url(#glow)"/>
+          <ellipse class="flame f2" cx="152" cy="382" rx="6" ry="12" fill="#ffffff"/>
+          <ellipse class="flame" cx="248" cy="382" rx="6" ry="12" fill="#ffffff"/>
+        </g>
+      </svg>
+
+       <h1 class="mega">ROBOT PROTOCOL</h1>
+      <p class="sub">Cyber / Tech Tactical Puzzle</p>
+
+      <div class="title-buttons">
+        <button id="btnStart" class="primary huge">&#9654; START GAME</button>
+        <button id="btnHow" class="huge">? HOW TO PLAY</button>
+      </div>
+      <p class="title-note">G0467 &middot; 5 levels &middot; Best score: <b id="titleBest">0</b></p>
+    </div>
+  </div>
+
+  <div id="app">
+
+    <header id="top">
+      <div class="brand">
+        <h1>ROBOT PROTOCOL</h1>
+        <span class="gid">G0467 &middot; Cyber/Tech &middot; Medium</span>
+      </div>
+      <div class="tools">
+        <button id="btnHome" class="tool" title="Back to title screen">&#8962; Menu</button>
+        <button id="btnPause" class="tool" title="Pause (P)">&#10074;&#10074; Pause</button>
+        <button id="btnSound" class="tool" title="Mute / Unmute (M)">&#128266; Sound</button>
+        <button id="btnHelp" class="tool round" title="How to play (H)">?</button>
+      </div>
+    </header>
+
+    <div id="hud">
+      <div class="stat"><span class="label">Level</span><span class="value" id="hudLevel">1</span></div>
+      <div class="stat"><span class="label">Score</span><span class="value" id="hudScore">0</span></div>
+      <div class="stat"><span class="label">Best</span><span class="value" id="hudBest">0</span></div>
+      <div class="stat"><span class="label">Time</span><span class="value" id="hudTime">90</span></div>
+      <div class="stat"><span class="label">Resources left</span><span class="value" id="hudRes">14</span></div>
+      <div class="stat"><span class="label">Integrity</span><span class="value" id="hudLives">3</span></div>
+    </div>
+
+    <main>
+      
+      <section id="stage">
+        <div id="board">
+          <canvas id="game" width="960" height="840"></canvas>
+
+          <div id="overlay" class="hidden">
+            <div id="overlayBox">
+              <h2 id="ovTitle"></h2>
+              <div id="ovText"></div>
+              <div id="ovButtons"></div>
+            </div>
+          </div>
+        </div>
+        <p id="status">Welcome, operator.</p>
+      </section>
+
+      <aside id="side">
+        <div class="panel">
+          <h3>Command cards</h3>
+          <div id="palette">
+            <button class="cmd" data-cmd="UP">&#9650;<small>UP</small></button>
+            <button class="cmd" data-cmd="DOWN">&#9660;<small>DOWN</small></button>
+            <button class="cmd" data-cmd="LEFT">&#9664;<small>LEFT</small></button>
+            <button class="cmd" data-cmd="RIGHT">&#9654;<small>RIGHT</small></button>
+            <button class="cmd loop" data-cmd="REP2" hidden>&#8635;2<small>REPEAT x2</small></button>
+            <button class="cmd loop" data-cmd="REP3" hidden>&#8635;3<small>REPEAT x3</small></button>
+          </div>
+          <p id="paletteNote" hidden>Repeat cards redo the move before them (x2 = one extra time, x3 = two extra times).</p>
+        </div>
+
+
