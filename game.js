@@ -199,3 +199,61 @@ function solvePar(rt, loops) {
 }
 
 
+
+LEVELS.forEach(l => { l.par = solvePar(buildRuntime(l), l.loops); });
+
+const START_INTEGRITY = 3;     
+const TIME_STAR_FRACTION = 0.4; 
+let stepMs = 360;              
+const VW = 480, VH = 420, SCALE = 2;   
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let levelIndex = 0, RT = buildRuntime(LEVELS[0]);
+let sim = { x: 1, y: 1, sw: 0, tick: 0 };       
+let queue = [], steps = [];
+let robot = { x: 1, y: 1, drawX: 1, drawY: 1, face: 'DOWN' };
+let running = false, stepIdx = 0, anim = null;
+let state = 'menu';                              
+let helpPaused = false;
+let score = 0, levelStartScore = 0, best = 0, totalStars = 0, levelStartStars = 0;
+let timeLeft = 0, integrity = START_INTEGRITY;
+let flash = 0, shake = 0, bannerT = 0, clock = 0;
+let particles = [], rings = [], floaters = [], trail = [];
+let dragIdx = -1;
+let timerOn = false;     
+let preview = null;      
+
+
+const rain = [];
+for (let i = 0; i < 24; i++) rain.push({ y: Math.random() * 420, speed: 25 + Math.random() * 55 });
+
+const $ = id => document.getElementById(id);
+const cap = () => LEVELS[levelIndex].cap;
+const allSwitchesOn = () => sim.sw === RT.fullMask;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function setStatus(text, kind) {
+  const s = $('status');
+  s.textContent = text;
+  s.className = kind || '';
+}
+
+try { best = parseInt(localStorage.getItem('robotProtocolBest'), 10) || 0; } catch (e) { best = 0; }
+function saveBest() {
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('robotProtocolBest', String(best)); } catch (e) {}
+    return true;
+  }
+  return false;
+}
+
+let audioCtx = null, muted = false;
+function ac() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
