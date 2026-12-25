@@ -257,3 +257,49 @@ function ac() {
   return audioCtx;
 }
 
+function tone(freq, dur, type, vol, slide, delay) {
+  if (muted) return;
+  const a = ac(); if (!a) return;
+  const t0 = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.05, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+
+function noise(dur, vol, f0, f1, delay) {
+  if (muted) return;
+  const a = ac(); if (!a) return;
+  const t0 = a.currentTime + (delay || 0);
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'lowpass';
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(a.destination);
+  src.start(t0);
+}
+const SFX = {
+  click:  () => tone(700, 0.04, 'square', 0.03),
+  add:    () => tone(520, 0.08, 'square', 0.045, 280),
+  remove: () => tone(440, 0.09, 'square', 0.045, -230),
+  step:   () => tone(210, 0.08, 'triangle', 0.08, 70),
+  bump:   () => { tone(130, 0.16, 'sawtooth', 0.08, -70); noise(0.12, 0.06, 900, 200); },
+  boom:   () => { noise(0.6, 0.2, 2600, 90); tone(170, 0.5, 'sawtooth', 0.1, -130); },
+  laser:  () => { tone(1300, 0.28, 'sawtooth', 0.06, -1000); noise(0.2, 0.05, 3000, 600); },
+  tele:   () => { tone(300, 0.28, 'sine', 0.08, 900); tone(1000, 0.25, 'sine', 0.05, -600, 0.12); },
+  sw:     () => { tone(520, 0.1, 'sine', 0.08); tone(780, 0.18, 'sine', 0.08, 0, 0.09); },
+  star:   i => tone(660 + i * 220, 0.25, 'triangle', 0.08, 0, i * 0.22),
+  win:    () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'square', 0.06, 0, i * 0.12)),
+  lose:   () => [400, 300, 200].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.07, 0, i * 0.18))
+};
+
